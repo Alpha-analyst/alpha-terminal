@@ -12,7 +12,7 @@
 |---|---|---|
 | **Live demo** | **[alpha-analyst.github.io/alpha-terminal](https://alpha-analyst.github.io/alpha-terminal/)** | Click through all 10 screens in your browser. Nothing to install; runs on demo data. |
 | **Full live app** | **[alpha-analyst-terminal.streamlit.app](https://alpha-analyst-terminal.streamlit.app)** | The complete app with live NSE / BSE / US data, editable models and exports. |
-| **Source code** | [github.com/Alpha-analyst/alpha-terminal](https://github.com/Alpha-analyst/alpha-terminal) | Python package, Streamlit app and 35 unit tests |
+| **Source code** | [github.com/Alpha-analyst/alpha-terminal](https://github.com/Alpha-analyst/alpha-terminal) | Python package, Streamlit app and 46 unit tests |
 
 [![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://alpha-analyst-terminal.streamlit.app)
 
@@ -60,12 +60,34 @@ If the data source can't be reached, the app switches to a clearly labelled **de
 2. Go to [share.streamlit.io](https://share.streamlit.io), click **New app**, select the repo and choose `app.py`.
 3. You get a public URL to put on your resume and LinkedIn.
 
+## Data sources
+
+| Data | Source |
+|---|---|
+| NSE stock prices (daily history, adjusted for splits and bonuses) | **NSE Bhavcopy** MCP server: official NSE end-of-day files |
+| NSE live quote (last traded price, day's range, volume) | **NSE Live** MCP server: refreshed every minute in market hours |
+| Nifty 50, Nifty Bank, India VIX (monitor strip and benchmark) | NSE Live and NSE Bhavcopy |
+| BSE and US stocks, financial statements, analyst targets, news | Yahoo Finance (yfinance) |
+
+The app talks to both NSE servers directly over the Model Context Protocol (streamable HTTP,
+JSON-RPC), with no extra SDK. To switch NSE data on, add the two server URLs as
+environment variables, or as Streamlit secrets (on Streamlit Cloud: **Manage app → Settings → Secrets**):
+
+```toml
+NSE_LIVE_URL = "https://<nse-live-server>/mcp"
+NSE_BHAVCOPY_URL = "https://<nse-bhavcopy-server>/mcp"
+```
+
+The header and status bar show which source is in use (`NSE official · live 15:29` or
+`Yahoo Finance · delayed`). If an NSE server is slow or down, that ticker quietly falls back to Yahoo.
+
 ## Project structure
 
 ```
 alpha-terminal/
 ├── app.py                     # Streamlit terminal UI (10 functions)
 ├── alpha_terminal/
+│   ├── nse.py               # NSE Live + Bhavcopy MCP client, split/bonus adjustment
 │   ├── data.py                # yfinance loaders, news, market monitor, demo data
 │   ├── technicals.py          # SMA, EMA, RSI, MACD, Bollinger, ATR, signals
 │   ├── risk.py                # returns, Sharpe/Sortino, drawdown, beta, VaR/CVaR, stress test
@@ -75,7 +97,7 @@ alpha-terminal/
 │   ├── options.py             # Black-Scholes-Merton, Greeks, implied volatility
 │   ├── commands.py            # command-line parser (TICKER [MARKET] [FUNCTION])
 │   └── theme.py               # terminal design system, panels, tables, Plotly layout
-├── tests/                     # 35 unit tests for the finance maths
+├── tests/                     # 46 unit tests for the finance maths
 └── .github/workflows/ci.yml   # runs the tests on every push
 ```
 

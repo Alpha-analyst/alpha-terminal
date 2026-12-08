@@ -185,7 +185,7 @@ def fill_ratios(info: dict, income: pd.DataFrame, balance: pd.DataFrame,
 
 
 MONITOR = {
-    "NSE (India)": [("NIFTY", "^NSEI"), ("SENSEX", "^BSESN"), ("BANKNIFTY", "^NSEBANK"),
+    "NSE (India)": [("NIFTY", "^NSEI"), ("SENSEX", "^BSESN"), ("BANKNIFTY", "^NSEBANK"), ("INDIA VIX", "^INDIAVIX"),
                     ("USDINR", "INR=X"), ("BRENT", "BZ=F"), ("GOLD", "GC=F"), ("S&P 500", "^GSPC")],
     "US / Global": [("S&P 500", "^GSPC"), ("NASDAQ", "^IXIC"), ("DOW", "^DJI"), ("VIX", "^VIX"),
                     ("UST 10Y", "^TNX"), ("BRENT", "BZ=F"), ("GOLD", "GC=F")],

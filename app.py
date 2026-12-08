@@ -15,7 +15,7 @@ import streamlit as st
 from plotly.subplots import make_subplots
 from scipy import stats
 
-from alpha_terminal import commands, data, lbo, options, risk, simulation, technicals, valuation
+from alpha_terminal import commands, data, lbo, nse, options, risk, simulation, technicals, valuation
 from alpha_terminal.theme import (AMBER, BLUE, CSS, GREEN, GREY, LINE, PANEL, RED, TEXT, VIOLET, chg_cls,
                                   fmt_num, grid, kpis, kv, layout, panel, pct)
 
@@ -47,12 +47,40 @@ def run_command():
 
 
 # ------------------------------------------------------------------ cached loaders
-@st.cache_data(ttl=3600, show_spinner=False)
-def get_prices(sym, period):
+@st.cache_data(ttl=300, show_spinner=False)
+def get_prices_src(sym, period):
+    """(prices, is_demo, source). NSE stocks and indices come from the official NSE servers
+    when they're configured; everything else, or any NSE failure, falls back to Yahoo."""
+    if nse.enabled():
+        try:
+            if nse.is_nse_symbol(sym):
+                return nse.load_prices(sym, period), False, "NSE"
+            if sym in nse.INDEX_NAMES:
+                return nse.load_index_history(sym, period), False, "NSE"
+        except Exception:
+            pass
     try:
-        return data.load_prices(sym, period), False
+        return data.load_prices(sym, period), False, "Yahoo"
     except Exception:
-        return data.demo_prices(sym), True
+        return data.demo_prices(sym), True, "Demo"
+
+
+def get_prices(sym, period):
+    px_, demo_, _ = get_prices_src(sym, period)
+    return px_, demo_
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def get_live_quote(sym):
+    try:
+        return nse.load_quote(sym) if nse.enabled() and nse.is_nse_symbol(sym) else None
+    except Exception:
+        return None
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def get_nse_status():
+    return nse.status()
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -74,10 +102,17 @@ def get_news(sym):
         return []
 
 
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=60, show_spinner=False)
 def get_monitor(exchange):
     out = []
     for name, s in data.MONITOR.get(exchange, []):
+        if nse.enabled() and s in nse.INDEX_NAMES:
+            try:
+                v, c = nse.load_index_quote(s)
+                out.append((name, v, c))
+                continue
+            except Exception:
+                pass
         try:
             c = data.load_prices(s, "5d")["Close"]
             out.append((name, float(c.iloc[-1]), float(c.iloc[-1] / c.iloc[-2] - 1)))
@@ -105,7 +140,11 @@ with st.sidebar:
     period = st.selectbox("Price history", ["1y", "2y", "5y", "10y", "max"], index=2)
     rf = st.number_input("Risk-free rate", 0.0, 0.15, 0.068, 0.001, format="%.3f")
     peers_raw = st.text_input("Peers", "TATACHEM, DCMSHRIRAM, CHEMPLASTS")
-    st.caption("Data: Yahoo Finance via yfinance · research & education only")
+    if nse.enabled():
+        ns = get_nse_status()
+        st.caption(f"NSE live: {ns['live']} · NSE history: {ns['history']} (checked {ns['checked']})")
+    st.caption("Data: NSE (official) for NSE stocks and indices when connected, else Yahoo Finance · "
+               "research & education only")
 
 # ------------------------------------------------------------------ top bar
 c1, c2 = st.columns([5, 2])
@@ -133,12 +172,18 @@ except ValueError:
     st.stop()
 bench_sym = data.BENCHMARKS[st.session_state.exchange]
 with st.spinner(f"Loading {sym}…"):
-    px, demo_px = get_prices(sym, period)
+    px, demo_px, px_src = get_prices_src(sym, period)
     bench, _ = get_prices(bench_sym, period)
+    live_q = get_live_quote(sym)
     co = get_company(sym)
 demo = demo_px or co.demo
 close = px["Close"]
 last, prev = float(close.iloc[-1]), float(close.iloc[-2])
+if live_q:  # NSE live quote: exact last traded price and previous close
+    last = live_q["last"]
+    prev = live_q.get("prev") or prev
+src_label = {"NSE": "NSE official" + (f" · live {live_q['time'][11:16]}" if live_q and live_q.get("time") else ""),
+             "Yahoo": "Yahoo Finance · delayed", "Demo": "DEMO DATA"}[px_src]
 # Yahoo's quote-summary feed is often blank on cloud hosts: fill ratios from the statements
 # and the latest close, and infer the currency from the exchange suffix.
 _info = data.fill_ratios(co.info, co.income, co.balance, co.cashflow, last)
@@ -160,7 +205,7 @@ html(f"<div class='hdr'><span class='tk'>{sym.split('.')[0]} {'IN' if sym.endswi
      f"<span class='mu'>Vol {px['Volume'].iloc[-1]:,.0f}</span>"
      f"<span class='mu'>52W {cur}{lo52:,.2f} – {cur}{hi52:,.2f}</span>"
      f"<span class='mu'>{co.get('sector', '')} · {co.get('industry', '')}</span>"
-     f"<span class='mu'>as of {close.index[-1]:%d-%b-%Y}</span></div>")
+     f"<span class='mu'>as of {close.index[-1]:%d-%b-%Y} · {src_label}</span></div>")
 if demo:
     st.warning("DEMO MODE · live data unavailable for this ticker, showing a synthetic dataset.")
 
@@ -744,5 +789,5 @@ def f_news():
  "OVME": f_ovme, "COMP": f_comp, "N": f_news}[fn]()
 
 html(f"<div class='status'><span>ALPHA TERMINAL</span><span>{sym}</span><span>{commands.FUNCTIONS[fn]}</span>"
-     f"<span>{'DEMO DATA' if demo else 'Yahoo Finance · delayed'}</span><span>Type HELP for functions</span>"
+     f"<span>{'DEMO DATA' if demo else src_label}</span><span>Type HELP for functions</span>"
      f"<span style='margin-left:auto'>Research & education only · not investment advice</span></div>")
