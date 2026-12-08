@@ -67,8 +67,9 @@ The finance logic is separate from the user interface, so every model can be imp
 ```python
 from alpha_terminal.valuation import DCFInputs, dcf, reverse_dcf
 p = DCFInputs(revenue0=5400e7, growth=(0.09,)*5, margin_start=0.165, margin_end=0.18,
-              da_pct=0.09, capex_pct=0.12, wacc=0.125, g=0.05, net_debt=300e7, shares=73.4e6)
-print(dcf(p)["per_share"], reverse_dcf(p, price=589))
+              da_pct=0.07, capex_pct=0.08, wacc=0.125, g=0.05, net_debt=300e7, shares=73.4e6)
+print(dcf(p)["per_share"])          # ≈ 720  (fair value per share)
+print(reverse_dcf(p, price=589))    # ≈ 0.024 (growth the market price implies)
 ```
 
 ## Methodology

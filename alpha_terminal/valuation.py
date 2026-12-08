@@ -65,7 +65,7 @@ def sensitivity(p: DCFInputs, waccs, gs) -> pd.DataFrame:
     return pd.DataFrame(grid, index=[f"{w:.1%}" for w in waccs], columns=[f"{g:.1%}" for g in gs])
 
 
-def reverse_dcf(p: DCFInputs, price: float, lo: float = -0.3, hi: float = 0.6) -> float | None:
+def reverse_dcf(p: DCFInputs, price: float, lo: float = -0.5, hi: float = 1.0) -> float | None:
     """Constant revenue growth the market price implies, holding everything else fixed."""
     f = lambda gr: dcf(replace(p, growth=(gr,) * p.years))["per_share"] - price
     try:
