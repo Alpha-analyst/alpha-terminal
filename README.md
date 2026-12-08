@@ -6,7 +6,16 @@
 ![python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
-> Add a screenshot at `docs/screenshot.png` after your first run and uncomment the line below.
+### 🔗 Try it
+
+| | Link | What you get |
+|---|---|---|
+| **Live demo** | **[alpha-analyst.github.io/alpha-terminal](https://alpha-analyst.github.io/alpha-terminal/)** | Click through all 10 screens in your browser. Nothing to install; runs on demo data. |
+| **Full live app** | **[alpha-terminal.streamlit.app](https://alpha-terminal.streamlit.app)** | The complete app with live NSE / BSE / US data, editable models and exports. |
+| **Source code** | [github.com/Alpha-analyst/alpha-terminal](https://github.com/Alpha-analyst/alpha-terminal) | Python package, Streamlit app and 32 unit tests |
+
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://alpha-terminal.streamlit.app)
+
 <!-- ![Alpha Terminal](docs/screenshot.png) -->
 
 ---
