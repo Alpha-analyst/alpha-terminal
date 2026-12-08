@@ -170,7 +170,7 @@ fn = st.radio("fn", FN_KEYS, key="fn", horizontal=True, label_visibility="collap
 i0 = co.info
 html(kpis([
     ("Market cap", fmt_num(i0.get("marketCap"), cur)),
-    ("P/E (TTM)", f"{i0['trailingPE']:.1f}x" if i0.get("trailingPE") else "—"),
+    ("P/E (TTM)", f"{i0['trailingPE']:.1f}x" if i0.get("trailingPE") else ("n/m · loss" if (i0.get("profitMargins") or 0) < 0 else "—")),
     ("EV/EBITDA", f"{i0['enterpriseToEbitda']:.1f}x" if i0.get("enterpriseToEbitda") else "—"),
     ("P/B", f"{i0['priceToBook']:.2f}x" if i0.get("priceToBook") else "—"),
     ("ROE", pct(i0.get("returnOnEquity"))),
@@ -190,7 +190,7 @@ def f_des():
             ("Market cap", fmt_num(i.get("marketCap"), cur)),
             ("Enterprise value", fmt_num(i.get("enterpriseValue"), cur)),
             ("Shares out", fmt_num(i.get("sharesOutstanding"))),
-            ("P/E (TTM)", f"{i['trailingPE']:.1f}x" if i.get("trailingPE") else "—"),
+            ("P/E (TTM)", f"{i['trailingPE']:.1f}x" if i.get("trailingPE") else ("n/m · loss" if (i.get("profitMargins") or 0) < 0 else "—")),
             ("P/E (fwd)", f"{i['forwardPE']:.1f}x" if i.get("forwardPE") else "—"),
             ("EV/EBITDA", f"{i['enterpriseToEbitda']:.1f}x" if i.get("enterpriseToEbitda") else "—"),
             ("EV/Sales", f"{i['enterpriseToRevenue']:.2f}x" if i.get("enterpriseToRevenue") else "—"),
