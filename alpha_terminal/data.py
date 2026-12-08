@@ -83,7 +83,105 @@ def load_company(symbol: str) -> Company:
         except Exception:
             return pd.DataFrame()
 
-    return Company(symbol, info, safe("financials"), safe("balance_sheet"), safe("cashflow"))
+    income = safe("financials")
+    if income.empty:
+        income = safe("income_stmt")
+    balance, cashflow = safe("balance_sheet"), safe("cashflow")
+
+    # Yahoo's quote-summary feed (t.info) is often empty or rate-limited on cloud hosts.
+    # fast_info uses a different endpoint, so take shares / market cap from it when missing.
+    if not info.get("sharesOutstanding") or not info.get("marketCap"):
+        try:
+            fi = t.fast_info
+            for key, attr in (("sharesOutstanding", "shares"), ("marketCap", "market_cap"),
+                              ("currentPrice", "last_price"), ("currency", "currency")):
+                if not info.get(key):
+                    try:
+                        v = fi[attr]
+                        if v:
+                            info[key] = v
+                    except Exception:
+                        pass
+        except Exception:
+            pass
+
+    info = fill_ratios(info, income, balance, cashflow, info.get("currentPrice"))
+    return Company(symbol, info, income, balance, cashflow)
+
+
+def _first(s: pd.Series):
+    return float(s.iloc[0]) if len(s) else None
+
+
+def fill_ratios(info: dict, income: pd.DataFrame, balance: pd.DataFrame,
+                cashflow: pd.DataFrame, price: float | None = None) -> dict:
+    """Fill valuation and profitability ratios that Yahoo left blank, computed from the
+    reported annual statements. Values Yahoo did return are never overwritten."""
+    out = dict(info or {})
+
+    def need(k):
+        v = out.get(k)
+        return v is None or (isinstance(v, float) and np.isnan(v))
+
+    rev = _first(row(income, "Total Revenue", "Operating Revenue"))
+    ni = _first(row(income, "Net Income Common Stockholders", "Net Income",
+                    "Net Income From Continuing Operation Net Minority Interest"))
+    ebitda = _first(row(income, "EBITDA", "Normalized EBITDA"))
+    ebit = _first(row(income, "Operating Income", "EBIT"))
+    eps = _first(row(income, "Diluted EPS", "Basic EPS"))
+    equity = _first(row(balance, "Stockholders Equity", "Common Stock Equity",
+                        "Total Equity Gross Minority Interest"))
+    assets = _first(row(balance, "Total Assets"))
+    debt = _first(row(balance, "Total Debt"))
+    cash = _first(row(balance, "Cash Cash Equivalents And Short Term Investments",
+                      "Cash And Cash Equivalents"))
+    shares_bs = _first(row(balance, "Ordinary Shares Number", "Share Issued"))
+    divs = _first(row(cashflow, "Cash Dividends Paid", "Common Stock Dividend Paid"))
+
+    if need("sharesOutstanding") and shares_bs:
+        out["sharesOutstanding"] = shares_bs
+    shares = out.get("sharesOutstanding")
+    if need("marketCap") and price and shares:
+        out["marketCap"] = price * shares
+    mcap = out.get("marketCap")
+    if need("totalRevenue") and rev:
+        out["totalRevenue"] = rev
+    if need("totalDebt") and debt is not None:
+        out["totalDebt"] = debt
+    if need("totalCash") and cash is not None:
+        out["totalCash"] = cash
+    if need("ebitda") and ebitda:
+        out["ebitda"] = ebitda
+    if need("enterpriseValue") and mcap:
+        out["enterpriseValue"] = mcap + (out.get("totalDebt") or 0) - (out.get("totalCash") or 0)
+    ev = out.get("enterpriseValue")
+
+    if need("trailingEps") and eps:
+        out["trailingEps"] = eps
+    if need("trailingPE"):
+        if price and out.get("trailingEps") and out["trailingEps"] > 0:
+            out["trailingPE"] = price / out["trailingEps"]
+        elif mcap and ni and ni > 0:
+            out["trailingPE"] = mcap / ni
+    if need("priceToBook") and mcap and equity and equity > 0:
+        out["priceToBook"] = mcap / equity
+    if need("enterpriseToEbitda") and ev and ebitda and ebitda > 0:
+        out["enterpriseToEbitda"] = ev / ebitda
+    if need("enterpriseToRevenue") and ev and rev:
+        out["enterpriseToRevenue"] = ev / rev
+    if need("returnOnEquity") and ni is not None and equity and equity > 0:
+        out["returnOnEquity"] = ni / equity
+    if need("returnOnAssets") and ni is not None and assets:
+        out["returnOnAssets"] = ni / assets
+    if need("operatingMargins") and ebit is not None and rev:
+        out["operatingMargins"] = ebit / rev
+    if need("profitMargins") and ni is not None and rev:
+        out["profitMargins"] = ni / rev
+    if need("debtToEquity") and debt is not None and equity and equity > 0:
+        out["debtToEquity"] = debt / equity * 100          # Yahoo reports this in percent
+    if need("dividendYield") and divs and mcap:
+        out["dividendYield"] = abs(divs) / mcap
+    return out
 
 
 MONITOR = {

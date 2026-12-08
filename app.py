@@ -137,9 +137,15 @@ with st.spinner(f"Loading {sym}…"):
     bench, _ = get_prices(bench_sym, period)
     co = get_company(sym)
 demo = demo_px or co.demo
-cur = {"INR": "₹", "USD": "$", "EUR": "€", "GBP": "£", "JPY": "¥"}.get(co.get("currency", ""), "")
 close = px["Close"]
 last, prev = float(close.iloc[-1]), float(close.iloc[-2])
+# Yahoo's quote-summary feed is often blank on cloud hosts: fill ratios from the statements
+# and the latest close, and infer the currency from the exchange suffix.
+_info = data.fill_ratios(co.info, co.income, co.balance, co.cashflow, last)
+if not _info.get("currency"):
+    _info["currency"] = "INR" if sym.endswith((".NS", ".BO")) else "USD"
+co = replace(co, info=_info)
+cur = {"INR": "₹", "USD": "$", "EUR": "€", "GBP": "£", "JPY": "¥"}.get(co.get("currency", ""), "")
 chg = last / prev - 1
 ta = technicals.add_all(px)
 rets = risk.simple_returns(close)
