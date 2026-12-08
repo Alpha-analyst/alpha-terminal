@@ -86,3 +86,9 @@ def test_grid_renders_and_escapes():
     df = pd.DataFrame({"A": [1.0, -2.0], "B": ["<x>", None]}, index=["r1", "r2"])
     h = theme.grid(df, {"A": lambda v: f"{v:.1f}"}, color_cols=("A",))
     assert "&lt;x&gt;" in h and "class='dn'" in h and "—" in h
+
+
+def test_kpi_cards_and_tab_labels():
+    h = theme.kpis([("IRR", "21.0%", "up"), ("MOIC", "2.59x")])
+    assert h.count("class=\"kpi\"") == 2 and "class=\"up\"" in h
+    assert set(commands.TAB_LABELS) == set(commands.FUNCTIONS)

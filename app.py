@@ -17,7 +17,7 @@ from scipy import stats
 
 from alpha_terminal import commands, data, lbo, options, risk, simulation, technicals, valuation
 from alpha_terminal.theme import (AMBER, BLUE, CSS, GREEN, GREY, LINE, PANEL, RED, TEXT, VIOLET, chg_cls,
-                                  fmt_num, grid, kv, layout, panel, pct)
+                                  fmt_num, grid, kpis, kv, layout, panel, pct)
 
 st.set_page_config(page_title="Alpha Terminal", page_icon="📟", layout="wide",
                    initial_sidebar_state="collapsed")
@@ -159,7 +159,20 @@ if demo:
     st.warning("DEMO MODE · live data unavailable for this ticker, showing a synthetic dataset.")
 
 fn = st.radio("fn", FN_KEYS, key="fn", horizontal=True, label_visibility="collapsed",
-              format_func=lambda f: f"{f}")
+              format_func=lambda f: f"{f} · {commands.TAB_LABELS[f]}")
+
+i0 = co.info
+html(kpis([
+    ("Market cap", fmt_num(i0.get("marketCap"), cur)),
+    ("P/E (TTM)", f"{i0['trailingPE']:.1f}x" if i0.get("trailingPE") else "—"),
+    ("EV/EBITDA", f"{i0['enterpriseToEbitda']:.1f}x" if i0.get("enterpriseToEbitda") else "—"),
+    ("P/B", f"{i0['priceToBook']:.2f}x" if i0.get("priceToBook") else "—"),
+    ("ROE", pct(i0.get("returnOnEquity"))),
+    ("1Y return", pct(close.iloc[-1] / close.iloc[-min(252, len(close))] - 1, sign=True),
+     chg_cls(close.iloc[-1] / close.iloc[-min(252, len(close))] - 1)),
+    ("Ann. volatility", pct(rsum["Ann. volatility"])),
+    ("Max drawdown", pct(rsum["Max drawdown"]), "dn"),
+]))
 
 
 # ================================================================== DES
@@ -366,6 +379,11 @@ def f_dcf():
     gs = np.round(np.linspace(max(tg - 0.01, 0), tg + 0.01, 5), 4)
     sens = valuation.sensitivity(p, ws, gs)
     with r:
+        pw0 = (sc["Value/share"] * pd.Series({"Bear": 0.25, "Base": 0.5, "Bull": 0.25})).sum()
+        html(kpis([("Intrinsic value", f"{cur}{res['per_share']:,.0f}"), ("Upside", pct(up, sign=True), chg_cls(up)),
+                   ("Prob-weighted", f"{cur}{pw0:,.0f}", chg_cls(pw0 / last - 1)),
+                   (f"EV ({unit})", f"{res['ev'] / cr:,.0f}"),
+                   ("Implied growth", pct(implied) if implied is not None else "n/a")]))
         a, b, c = st.columns(3)
         with a:
             html(panel("DCF · VALUE", kv([
@@ -464,6 +482,11 @@ def f_lbo():
         r.error(str(e))
         return
     with r:
+        irr_c = "up" if res["irr"] >= 0.20 else ("" if res["irr"] >= 0.15 else "dn")
+        html(kpis([("IRR", pct(res["irr"]), irr_c), ("MOIC", f"{res['moic']:.2f}x", irr_c),
+                   (f"Equity in ({unit})", f"{res['equity0'] / cr:,.0f}"),
+                   (f"Equity out ({unit})", f"{res['equity_exit'] / cr:,.0f}"),
+                   ("Exit leverage", f"{res['schedule']['Net debt / EBITDA'].iloc[-1]:.2f}x")]))
         a, b, c = st.columns(3)
         irr_cls = "up" if res["irr"] >= 0.20 else ("" if res["irr"] >= 0.15 else "dn")
         with a:
@@ -525,6 +548,10 @@ def f_mc():
              else simulation.bootstrap_paths(rets.tail(756), last, horizon, nsim))
     f = simulation.fan(paths)
     st_ = simulation.path_stats(paths, last, {"52W high": hi52, "52W low": lo52})
+    html(kpis([("Median end price", f"{cur}{st_['Median end price']:,.0f}"), ("P(gain)", pct(st_["P(gain)"])),
+               ("5% worst return", pct(st_["5% worst return"], sign=True), "dn"),
+               ("P(touch 52W high)", pct(st_["P(touch 52W high)"])),
+               ("P(touch 52W low)", pct(st_["P(touch 52W low)"]), "dn")]))
     l, r = st.columns([2.4, 1])
     with l:
         x = pd.bdate_range(close.index[-1], periods=horizon + 1)
@@ -628,6 +655,9 @@ def f_ovme():
     gk = options.greeks(last, K, T, r_, vol, q, kind)
     iv = options.implied_vol(mkt, last, K, T, r_, q, kind) if mkt > 0 else None
     with r:
+        html(kpis([("Premium", f"{cur}{prem:,.2f}"), ("Delta", f"{gk['Delta']:.3f}"), ("Gamma", f"{gk['Gamma']:.4f}"),
+                   ("Theta / day", f"{gk['Theta/day']:,.2f}", "dn"), ("Vega", f"{gk['Vega']:,.2f}"),
+                   ("Implied vol", pct(iv) if iv else "—")]))
         a, b = st.columns(2)
         with a:
             intrinsic = max(last - K, 0) if kind == "call" else max(K - last, 0)

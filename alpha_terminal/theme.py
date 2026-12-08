@@ -28,14 +28,21 @@ section[data-testid="stSidebar"] {{ background:{PANEL}; border-right:1px solid {
 div[data-testid="stTextInput"] input {{ background:#000; color:{AMBER}; border:1px solid {AMBER};
   border-radius:0; font-size:15px; letter-spacing:.04em; text-transform:uppercase; }}
 
-/* function-key bar (horizontal radio) */
-div[role="radiogroup"] {{ gap:2px !important; flex-wrap:wrap; }}
-div[role="radiogroup"] label {{ background:#141414; border:1px solid {LINE}; padding:3px 10px !important;
-  margin:0 !important; border-radius:0; }}
+/* function bar: clickable tabs (v1) driven by the command line (v2) */
+div[role="radiogroup"] {{ gap:0 !important; flex-wrap:wrap; border-bottom:1px solid {LINE}; margin-bottom:6px; }}
+div[role="radiogroup"] label {{ background:transparent; border:none; border-bottom:2px solid transparent;
+  padding:6px 14px 5px !important; margin:0 !important; border-radius:0; cursor:pointer; }}
+div[role="radiogroup"] label:hover {{ background:#111; }}
 div[role="radiogroup"] label > div:first-child {{ display:none; }}
-div[role="radiogroup"] label p {{ color:{GREY}; font-size:12px; font-weight:500; letter-spacing:.05em; }}
-div[role="radiogroup"] label:has(input:checked) {{ background:{AMBER}; border-color:{AMBER}; }}
-div[role="radiogroup"] label:has(input:checked) p {{ color:#000; }}
+div[role="radiogroup"] label p {{ color:{GREY}; font-size:12.5px; font-weight:500; letter-spacing:.03em; }}
+div[role="radiogroup"] label:has(input:checked) {{ border-bottom-color:{AMBER}; background:#0F0F0F; }}
+div[role="radiogroup"] label:has(input:checked) p {{ color:{AMBER}; }}
+
+/* KPI cards (v1) */
+.kpis {{ display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:6px; margin:4px 0 10px; }}
+.kpi {{ border:1px solid {LINE}; border-top:2px solid {AMBER}; background:{PANEL}; padding:7px 10px; }}
+.kpi span {{ color:{GREY}; font-size:10.5px; display:block; text-transform:uppercase; letter-spacing:.06em; }}
+.kpi b {{ color:{TEXT}; font-size:19px; font-weight:500; }}
 
 /* monitor strip */
 .mon {{ display:flex; gap:0; border-top:1px solid {LINE}; border-bottom:1px solid {LINE}; margin-bottom:6px;
@@ -91,6 +98,15 @@ def layout(fig, title: str | None = None, height: int = 420):
                      linecolor=LINE)
     fig.update_yaxes(gridcolor=GRID, zeroline=False, linecolor=LINE, side="right")
     return fig
+
+
+def kpi(label: str, value: str, cls: str = "") -> str:
+    return f'<div class="kpi"><span>{escape(label)}</span><b class="{cls}">{escape(str(value))}</b></div>'
+
+
+def kpis(items) -> str:
+    """items: iterable of (label, value[, css class]) -> a responsive row of KPI cards."""
+    return "<div class='kpis'>" + "".join(kpi(*(tuple(i) + ("",))[:3]) for i in items) + "</div>"
 
 
 def panel(title: str, body_html: str, right: str = "") -> str:

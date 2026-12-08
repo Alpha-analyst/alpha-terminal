@@ -13,7 +13,7 @@
 
 ## Features
 
-Alpha Terminal works like a real market terminal: a **command line** at the top, a **function-key bar**, a live **market monitor strip**, multi-panel screens and a status bar.
+Alpha Terminal combines a terminal **command line** with **clickable tabs**: type `TCS DCF` and press Enter, or just click a tab. Every screen opens with **KPI cards** for the headline numbers, then dense terminal panels. A live **market monitor strip** runs across the top and a status bar along the bottom.
 
 ```
 GUJALKALI DES <GO>        TCS DCF        RELIANCE BSE GP        AAPL US LBO        HELP
@@ -66,7 +66,7 @@ alpha-terminal/
 │   ├── options.py             # Black-Scholes-Merton, Greeks, implied volatility
 │   ├── commands.py            # command-line parser (TICKER [MARKET] [FUNCTION])
 │   └── theme.py               # terminal design system, panels, tables, Plotly layout
-├── tests/                     # 31 unit tests for the finance maths
+├── tests/                     # 32 unit tests for the finance maths
 └── .github/workflows/ci.yml   # runs the tests on every push
 ```
 

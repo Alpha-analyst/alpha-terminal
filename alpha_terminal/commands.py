@@ -14,6 +14,9 @@ FUNCTIONS = {
     "N": "News",
 }
 
+TAB_LABELS = {"DES": "Overview", "GP": "Chart", "FA": "Financials", "DCF": "Valuation", "LBO": "Buyout",
+              "MC": "Simulation", "RISK": "Risk", "OVME": "Options", "COMP": "Peers", "N": "News"}
+
 # market keywords -> exchange label used by data.EXCHANGE_SUFFIX
 MARKETS = {"IN": "NSE (India)", "NSE": "NSE (India)", "IS": "NSE (India)",
            "BSE": "BSE (India)", "IB": "BSE (India)",
