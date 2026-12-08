@@ -12,7 +12,7 @@
 |---|---|---|
 | **Live demo** | **[alpha-analyst.github.io/alpha-terminal](https://alpha-analyst.github.io/alpha-terminal/)** | Click through all 10 screens in your browser. Nothing to install; runs on demo data. |
 | **Full live app** | **[alpha-analyst-terminal.streamlit.app](https://alpha-analyst-terminal.streamlit.app)** | The complete app with live NSE / BSE / US data, editable models and exports. |
-| **Source code** | [github.com/Alpha-analyst/alpha-terminal](https://github.com/Alpha-analyst/alpha-terminal) | Python package, Streamlit app and 32 unit tests |
+| **Source code** | [github.com/Alpha-analyst/alpha-terminal](https://github.com/Alpha-analyst/alpha-terminal) | Python package, Streamlit app and 35 unit tests |
 
 [![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://alpha-analyst-terminal.streamlit.app)
 
@@ -75,7 +75,7 @@ alpha-terminal/
 │   ├── options.py             # Black-Scholes-Merton, Greeks, implied volatility
 │   ├── commands.py            # command-line parser (TICKER [MARKET] [FUNCTION])
 │   └── theme.py               # terminal design system, panels, tables, Plotly layout
-├── tests/                     # 32 unit tests for the finance maths
+├── tests/                     # 35 unit tests for the finance maths
 └── .github/workflows/ci.yml   # runs the tests on every push
 ```
 
