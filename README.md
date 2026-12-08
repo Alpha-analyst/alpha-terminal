@@ -13,19 +13,24 @@
 
 ## Features
 
-Each tab is named after the Bloomberg function it imitates.
+Alpha Terminal works like a real market terminal: a **command line** at the top, a **function-key bar**, a live **market monitor strip**, multi-panel screens and a status bar.
 
-| Tab | What you get |
-|---|---|
-| **DES** Overview | Market cap, P/E, forward P/E, EV/EBITDA, P/B, ROE, margins, dividend yield, calculated beta, volatility, CAGR, max drawdown · price vs benchmark · technical signal panel · period returns |
-| **GP** Chart | Candlesticks with SMA 20/50/200 and Bollinger Bands · volume · RSI(14) · MACD(12,26,9) · 3M–5Y windows |
-| **FA** Financials | Revenue, EBITDA, net income and FCF with margin trends · full income statement, balance sheet and cash flow |
-| **DCF** Valuation | 5-year FCFF DCF, with every assumption editable · EV-to-equity waterfall · WACC × terminal-growth heatmap · reverse DCF (market-implied growth) · bear/base/bull scenarios · valuation football field |
-| **MC** Simulation | 10,000-path GBM or historical-bootstrap price fans · terminal price distribution · probability of touching the 52-week high/low · Monte Carlo DCF with uncertain WACC, growth, margins and capex |
-| **RISK** Analytics | Sharpe, Sortino, Calmar, VaR 95/99 (historical and parametric), CVaR, skew, kurtosis, beta, alpha · underwater curve · rolling volatility and beta · return distribution vs normal · market stress test · position VaR |
-| **COMP** Peers | Peer multiples table with best-in-class highlighting, peer medians and 1-year relative performance |
+```
+GUJALKALI DES <GO>        TCS DCF        RELIANCE BSE GP        AAPL US LBO        HELP
+```
 
-Smart defaults: WACC is built from CAPM using the stock's beta and market-specific risk-free rate and equity risk premium. Growth, margins, D&A and capex intensity are taken from reported statements. You can override every input.
+| Function | Name | What it shows |
+|---|---|---|
+| `DES` | Description launchpad | Key statistics (valuation, profitability, leverage) · 1-year chart · total returns 1D–3Y · **analyst consensus and target prices** · 52-week range bar · technical and risk snapshots · top news |
+| `GP` | Graph price | Candle / OHLC / line chart · SMA 20/50/200 · Bollinger Bands · volume · RSI · MACD · weekend gaps removed · study values |
+| `FA` | Financial analysis | 12-line highlights (growth, margins, FCF conversion, ROE, debt/EBITDA) · charts · full statements · CSV export |
+| `DCF` | Discounted cash flow | Editable 5-year FCFF model · EV-to-equity bridge · WACC × g heatmap · reverse DCF · bear/base/bull and probability-weighted value · football field including analyst targets · CSV export |
+| `LBO` | Leveraged buyout | Sources and uses · senior and subordinated debt with mandatory amortisation and **cash sweep** · credit stats · **IRR / MOIC** · value-creation bridge (EBITDA growth, multiple expansion, deleveraging) · IRR heatmap over entry and exit multiples |
+| `MC` | Monte Carlo | GBM or historical-bootstrap price fans · probability of touching the 52-week high/low · expected drawdown · Monte Carlo DCF fair-value distribution |
+| `RISK` | Risk analytics | Sharpe, Sortino, Calmar, VaR / CVaR, skew, kurtosis, beta, alpha · underwater curve · fat tails vs normal · rolling volatility and beta · **monthly return heatmap** · stress test · position VaR |
+| `OVME` | Option valuation | Black-Scholes-Merton price · all Greeks · implied volatility from a market premium · P&L today vs at expiry · delta and gamma profiles |
+| `COMP` | Comparables | Peer multiples table with median row · 1-year relative performance |
+| `N` | News | Latest headlines with source and time |
 
 ## Quick start
 
@@ -50,15 +55,18 @@ If the data source can't be reached, the app switches to a clearly labelled **de
 
 ```
 alpha-terminal/
-├── app.py                     # Streamlit UI (7 terminal tabs)
+├── app.py                     # Streamlit terminal UI (10 functions)
 ├── alpha_terminal/
-│   ├── data.py                # yfinance loaders, symbol mapping, demo data
+│   ├── data.py                # yfinance loaders, news, market monitor, demo data
 │   ├── technicals.py          # SMA, EMA, RSI, MACD, Bollinger, ATR, signals
 │   ├── risk.py                # returns, Sharpe/Sortino, drawdown, beta, VaR/CVaR, stress test
 │   ├── valuation.py           # FCFF DCF, sensitivity, reverse DCF, CAPM WACC, multiples
 │   ├── simulation.py          # GBM, bootstrap, Monte Carlo DCF, scenarios
-│   └── theme.py               # terminal colours, CSS, Plotly layout
-├── tests/test_analytics.py    # 19 unit tests for the finance maths
+│   ├── lbo.py                 # LBO: sources & uses, debt schedule, cash sweep, IRR/MOIC
+│   ├── options.py             # Black-Scholes-Merton, Greeks, implied volatility
+│   ├── commands.py            # command-line parser (TICKER [MARKET] [FUNCTION])
+│   └── theme.py               # terminal design system, panels, tables, Plotly layout
+├── tests/                     # 31 unit tests for the finance maths
 └── .github/workflows/ci.yml   # runs the tests on every push
 ```
 
@@ -94,6 +102,12 @@ Resamples actual daily returns, which keeps the fat tails and skew that GBM miss
 **Monte Carlo DCF**
 Each run draws WACC ~ N, terminal g ~ U, a growth shift ~ N, terminal margin ~ N and capex intensity ~ N. The output is a distribution of fair values, not a single point estimate.
 
+**LBO**
+Interest is charged on opening debt balances, so there's no circular reference. Free cash flow first covers mandatory amortisation, then 100% of the excess repays senior debt. IRR = MOIC^(1/n) − 1, since there are no interim dividends. The value-creation bridge splits the equity gain into EBITDA growth, change in multiple and debt paydown, net of fees.
+
+**Options**
+Black-Scholes-Merton with continuous dividend yield. Vega is per 1 vol point and theta is per calendar day. Implied volatility is solved with Brent's method.
+
 **VaR / CVaR**
 Historical quantile, parametric (normal) and expected shortfall.
 
@@ -104,13 +118,13 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-Among other checks, the tests confirm that a zero-growth DCF equals a perpetuity, that a reverse DCF recovers its input growth, that GBM's mean matches e^{μT}, that a series has a beta of 1 against itself, and that bear < base < bull.
+Among other checks, the tests confirm that a zero-growth DCF equals a perpetuity, that a reverse DCF recovers its input growth, that GBM's mean matches e^{μT}, that LBO sources equal uses, that the value-creation bridge adds up to exit equity, that leverage raises IRR when returns beat the cost of debt, that put-call parity holds, and that implied volatility round-trips.
 
 ## Roadmap ideas
-- LBO model tab (sources and uses, debt schedule, IRR/MOIC)
-- Options pricing (Black-Scholes and Greeks) for F&O stocks
-- Factor exposure (Fama-French) and portfolio optimisation
-- PDF export of a one-page tear sheet
+- Portfolio tab (PORT): holdings, factor exposure, efficient frontier
+- Earnings tab (EE): quarterly results vs estimates
+- One-page PDF tear sheet export
+- Live NSE option chain with an implied-volatility smile
 
 ## Disclaimer
 For research and education only. Not investment advice. Data from Yahoo Finance may be delayed, incomplete or wrong. Always check against company filings.

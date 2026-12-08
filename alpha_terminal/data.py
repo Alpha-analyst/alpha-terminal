@@ -86,6 +86,36 @@ def load_company(symbol: str) -> Company:
     return Company(symbol, info, safe("financials"), safe("balance_sheet"), safe("cashflow"))
 
 
+MONITOR = {
+    "NSE (India)": [("NIFTY", "^NSEI"), ("SENSEX", "^BSESN"), ("BANKNIFTY", "^NSEBANK"),
+                    ("USDINR", "INR=X"), ("BRENT", "BZ=F"), ("GOLD", "GC=F"), ("S&P 500", "^GSPC")],
+    "US / Global": [("S&P 500", "^GSPC"), ("NASDAQ", "^IXIC"), ("DOW", "^DJI"), ("VIX", "^VIX"),
+                    ("UST 10Y", "^TNX"), ("BRENT", "BZ=F"), ("GOLD", "GC=F")],
+}
+MONITOR["BSE (India)"] = MONITOR["NSE (India)"]
+
+
+def load_news(symbol: str, n: int = 12) -> list[dict]:
+    """Headlines from yfinance; handles both the old flat and the newer nested schema."""
+    import yfinance as yf
+
+    items = yf.Ticker(symbol).news or []
+    out = []
+    for it in items[:n]:
+        c = it.get("content", it)
+        url = (c.get("canonicalUrl") or {}).get("url") if isinstance(c.get("canonicalUrl"), dict) else c.get("link")
+        prov = c.get("provider")
+        pub = prov.get("displayName") if isinstance(prov, dict) else c.get("publisher", "")
+        ts = c.get("pubDate") or c.get("providerPublishTime")
+        try:
+            ts = pd.to_datetime(ts, unit="s") if isinstance(ts, (int, float)) else pd.to_datetime(ts)
+        except Exception:
+            ts = None
+        if c.get("title"):
+            out.append({"title": c["title"], "publisher": pub or "", "url": url or "", "time": ts})
+    return out
+
+
 # ----------------------------------------------------------------- demo data
 def demo_prices(symbol: str = "DEMO", days: int = 1260, s0: float = 500.0,
                 mu: float = 0.12, sigma: float = 0.30, seed: int | None = None) -> pd.DataFrame:
