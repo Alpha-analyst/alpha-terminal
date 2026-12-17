@@ -1,5 +1,7 @@
 # 📟 Alpha Terminal
 
+> This project is **Episode 5: The terminal awakens** of [Alpha Analyst](https://alpha-analyst.github.io/#ep-alpha-terminal), my portfolio told as a manga.
+
 **A Bloomberg / LSEG-style equity research terminal in Python.** Type any NSE, BSE or global ticker and get a full research pack: market overview, technical charts, financial statements, a fully editable DCF, Monte Carlo simulations, risk analytics and peer comparison, all in a dark trading-terminal interface.
 
 ![tests](https://github.com/Alpha-analyst/alpha-terminal/actions/workflows/ci.yml/badge.svg)
